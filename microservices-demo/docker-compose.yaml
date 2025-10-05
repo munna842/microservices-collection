@@ -1,0 +1,151 @@
+version: "3.9"
+
+services:
+  redis:
+    image: redis:alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    restart: always
+
+  adservice:
+    build:
+      context: ./src/adservice
+      dockerfile: Dockerfile
+    container_name: adservice
+    ports:
+      - "9555:9555"
+    restart: always
+
+  cartservice:
+    build:
+      context: ./src/cartservice/src
+      dockerfile: Dockerfile
+    container_name: cartservice
+    ports:
+      - "7070:7070"
+    restart: always
+
+  currencyservice:
+    build:
+      context: ./src/currencyservice
+      dockerfile: Dockerfile
+    container_name: currencyservice
+    ports:
+      - "7000:7000"
+    environment:
+      - PORT=7000
+      - DISABLE_PROFILER=true
+      - DISABLE_TRACING=true
+      - DISABLE_DEBUGGER=true
+    restart: always
+
+  emailservice:
+    build:
+      context: ./src/emailservice
+      dockerfile: Dockerfile
+    container_name: emailservice
+    ports:
+      - "5000:5000"
+    restart: always
+
+  frontend:
+    build:
+      context: ./src/frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - AD_SERVICE_ADDR=adservice:9555
+      - CART_SERVICE_ADDR=cartservice:7070
+      - CHECKOUT_SERVICE_ADDR=checkoutservice:5050
+      - CURRENCY_SERVICE_ADDR=currencyservice:7000
+      - EMAIL_SERVICE_ADDR=emailservice:5000
+      - PAYMENT_SERVICE_ADDR=paymentservice:50051
+      - PRODUCT_CATALOG_SERVICE_ADDR=productcatalogservice:3550
+      - RECOMMENDATION_SERVICE_ADDR=recommendationservice:8080
+      - SHIPPING_SERVICE_ADDR=shippingservice:50051
+      - SHOPPING_ASSISTANT_SERVICE_ADDR=shoppingassistantservice:8080
+      - REDIS_ADDR=redis:6379
+      - DISABLE_PROFILER=true
+      - DISABLE_TRACING=true
+      - DISABLE_DEBUGGER=true
+    restart: always
+
+  loadgenerator:
+    build:
+      context: ./src/loadgenerator
+      dockerfile: Dockerfile
+    container_name: loadgenerator
+    environment:
+      - FRONTEND_ADDR=frontend:8080
+    depends_on:
+      - frontend
+    restart: always
+
+  paymentservice:
+    build:
+      context: ./src/paymentservice
+      dockerfile: Dockerfile
+    ports:
+      - "50051:50051"
+    environment:
+      - PORT=50051
+      - DISABLE_PROFILER=true
+      - DISABLE_TRACING=true
+      - ENABLE_PROFILER=false
+      - GOOGLE_CLOUD_PROJECT=dummy
+    restart: always
+
+  checkoutservice:
+    build:
+      context: ./src/checkoutservice
+      dockerfile: Dockerfile
+    ports:
+      - "5050:5050"
+    environment:
+      - PRODUCT_CATALOG_SERVICE_ADDR=productcatalogservice:3550
+      - CART_SERVICE_ADDR=cartservice:7070
+      - CURRENCY_SERVICE_ADDR=currencyservice:7000
+      - SHIPPING_SERVICE_ADDR=shippingservice:50051
+      - EMAIL_SERVICE_ADDR=emailservice:5000
+      - PAYMENT_SERVICE_ADDR=paymentservice:50051   # ✅ works if container_name is removed
+    restart: always
+
+  productcatalogservice:
+    build:
+      context: ./src/productcatalogservice
+      dockerfile: Dockerfile
+    container_name: productcatalogservice
+    ports:
+      - "3550:3550"
+    restart: always
+
+  recommendationservice:
+    build:
+      context: ./src/recommendationservice
+      dockerfile: Dockerfile
+    container_name: recommendationservice
+    ports:
+      - "8081:8080" # avoid conflict with frontend
+    restart: always
+
+  shippingservice:
+    build:
+      context: ./src/shippingservice
+      dockerfile: Dockerfile
+    container_name: shippingservice
+    ports:
+      - "50052:50051"
+    restart: always
+
+  shoppingassistantservice:
+    build:
+      context: ./src/shoppingassistantservice
+      dockerfile: Dockerfile
+    container_name: shoppingassistantservice
+    ports:
+      - "8082:8080"
+    restart: always
