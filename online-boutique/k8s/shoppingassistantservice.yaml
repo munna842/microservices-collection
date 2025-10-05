@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shoppingassistantservice
+spec:
+  replicas: 0   # set to 1 later if you want to try it
+  selector: { matchLabels: { app: shoppingassistantservice } }
+  template:
+    metadata: { labels: { app: shoppingassistantservice } }
+    spec:
+      containers:
+        - name: shoppingassistantservice
+          image: manojkumar0143/shoppingassistantservice:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8080}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shoppingassistantservice
+spec:
+  selector: { app: shoppingassistantservice }
+  ports:
+    - port: 8080
+      targetPort: 8080
+      name: http
